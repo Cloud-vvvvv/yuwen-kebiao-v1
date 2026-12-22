@@ -8,6 +8,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ccd3da;border-ra
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.tag{display:inline-block;background:#dcfce7;border-radius:20px;padding:2px 10px;font-size:13px;margin:2px}
 .opt{display:block;width:100%;text-align:left;background:#f8fafc;color:#1c2430;border:1px solid #dbe2e8;margin:8px 0}.opt.sel{border-color:#15803d;background:#f0fdf4}.opt.right{border-color:#15803d;background:#dcfce7}.opt.wrong{border-color:#dc2626;background:#fef2f2}
 .small{font-size:13px;color:#5b6774}.ok{color:#15803d}.bad{color:#dc2626}.hide{display:none}nav button{margin:3px}.blank{width:150px;display:inline-block}
+.typegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.typebtn{text-align:left;background:#f8fafc;color:#1c2430;border:2px solid #dbe2e8}.typebtn.sel{border-color:#15803d;background:#f0fdf4}.typebtn h3{margin:0 0 4px;font-size:16px}.typebtn p{margin:0;font-size:13px;color:#5b6774}
 @media(max-width:640px){main{padding:10px}button{padding:10px 12px}}
 </style></head><body>
 <header><b>语文课程标准刷题 V1.0</b><span id="who"></span></header><main>
@@ -26,10 +27,15 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ccd3da;border-ra
 <p class="small" id="srcnote"></p>
 <input id="search" placeholder="搜索章节/标题关键词" oninput="renderChapters()">
 <div id="chapters" class="grid"></div>
-<h3>题型（可多选，逐个练习）</h3>
-<label><input type="checkbox" class="qt" value="choice" checked style="width:auto"> 选择题（10题一组）</label>
-<label><input type="checkbox" class="qt" value="short" style="width:auto"> 简答题（每次1道）</label>
-<label><input type="checkbox" class="qt" value="fill" style="width:auto"> 填空题（随机段落挖空）</label>
+<h3>自主选题型</h3>
+<p class="small">按最新语文课程标准：核心素养、学习任务群、学业质量。先选题型，再选章节。</p>
+<div class="typegrid">
+<button class="typebtn sel" id="tb-choice" onclick="pickType('choice')"><h3>选择题 · 10题一组</h3><p>覆盖本章全知识点，判对错，附每个选项解析</p></button>
+<button class="typebtn" id="tb-short" onclick="pickType('short')"><h3>简答题 · 每次1道</h3><p>只抓核心大考点，写完对照标准答案自评</p></button>
+<button class="typebtn" id="tb-fill" onclick="pickType('fill')"><h3>填空题 · 随机挖空</h3><p>自选章节，随机抽自然段挖核心空，单空即时判对错</p></button>
+</div>
+<label>练习章节<select id="type-cat" onchange="selChapter=+this.value;renderChapters();typeNote()"></select></label>
+<p class="small" id="type-note"></p>
 <p><button onclick="start()">开始练习</button> <button class="alt" onclick="resume()">继续未完成选择题组</button></p>
 <div id="practice"></div></div>
 
@@ -62,7 +68,7 @@ const SEED=[
 {t:"六、课程实施·教学与评价",ps:["教学建议强调情境性、实践性与整合；评价建议倡导过程性评价与终结性评价相结合，注重评价主体多元与方式多样。"],keys:["过程性评价","终结性评价","评价主体多元","情境性"],core:"评价建议强调什么结合？"},
 {t:"六、课程实施·教材与资源",ps:["教材编写应落实立德树人，体现课程理念；课程资源开发应重视信息化环境与校内外资源整合。"],keys:["立德树人","教材编写","课程资源"],core:"教材编写的首要要求是什么？"}];
 let DB=JSON.parse(localStorage.getItem('kbv1')||'null')||{users:{},cfg:{trial:30,ai:''},cur:null,qlog:[]};
-let me=null,selChapter=0,curSet=null;
+let me=null,selChapter=0,curSet=null,curType='choice';
 const save=()=>localStorage.setItem('kbv1',JSON.stringify(DB));
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return ''+h};
 const chapters=()=>DB.cur?DB.cur.chapters:SEED;
@@ -80,7 +86,9 @@ function enter(){$('auth').classList.add('hide');$('app').classList.remove('hide
 function quota(){const x=DB.users[me];$('quota').textContent=x.formal?'正式权限：不限题量':'试用额度：已用 '+x.used+' / '+DB.cfg.trial+' 题'}
 function canUse(n){const x=DB.users[me];if(x.formal)return true;if(x.used+n>DB.cfg.trial){alert('试用额度不足，请联系管理员开通正式权限（付费入口预留）');return false}x.used+=n;save();quota();return true}
 function show(id){document.querySelectorAll('.page').forEach(e=>e.classList.add('hide'));$(id).classList.remove('hide');renderAll()}
-function renderChapters(){const q=($('search').value||'').trim();$('chapters').innerHTML=chapters().map((c,i)=>
+function pickType(t){curType=t;['choice','short','fill'].forEach(x=>$('tb-'+x).classList.toggle('sel',x===t));typeNote()}
+function typeNote(){const ch=chapters()[selChapter];if(!ch)return;const n=curType==='choice'?'10题一组，覆盖'+Math.min(10,(ch.keys||[]).length||10)+'个核心知识点':curType==='short'?'每次1道核心大考点':'随机抽1个自然段（共'+ch.ps.length+'段）挖核心空';$('type-note').textContent=ch.t+' · '+n}
+function renderChapters(){const tc=$('type-cat');if(tc){tc.innerHTML=chapters().map((c,i)=>`<option value="${i}">${c.t}</option>`).join('');tc.value=selChapter}typeNote();const q=($('search').value||'').trim();$('chapters').innerHTML=chapters().map((c,i)=>
  (!q||c.t.includes(q))?`<div class="card" style="margin:0"><b>${c.t}</b><p class="small">${c.ps.length}个自然段</p>
  <button class="${selChapter===i?'':'alt'}" onclick="selChapter=${i};renderChapters()">${selChapter===i?'已选':'选择本章'}</button>
  <button class="alt" onclick="addNote(${i})">笔记</button></div>`:'').join('')||'无匹配章节'}
@@ -93,8 +101,7 @@ function genChoice(ch){ // 本地实时生成：依据本章核心术语/原文�
   const opts=shuffle([k,...dis]);qs.push({type:'choice',chapter:ch.t,q:`下列哪一项属于「${ch.t}」的核心表述？`,opts,ans:opts.indexOf(k),key:k,
   why:opts.map(o=>o===k?`✓「${o}」是本章核心表述，见本章原文。`:`✗「${o}」不属于本章核心表述。`)})}
  return qs}
-function start(){const types=[...document.querySelectorAll('.qt:checked')].map(e=>e.value);if(!types.length)return alert('请勾选题型');
- const ch=chapters()[selChapter];const t=types[0];
+function start(){const ch=chapters()[selChapter];const t=curType;
  $('practice').innerHTML='<p>AI实时出题中…（本地生成，零费用）</p>';
  setTimeout(()=>{if(t==='choice')startChoice(ch);else if(t==='short')startShort(ch);else startFill(ch)},300)}
 function logQ(q){DB.qlog.unshift({...q,by:me,at:new Date().toLocaleString()});DB.qlog=DB.qlog.slice(0,200);save()}
@@ -115,14 +122,18 @@ function startShort(ch){if(!canUse(1))return;const q={type:'short',chapter:ch.t,
  $('practice').innerHTML=`<div class="card"><h3>简答题 · ${ch.t}</h3><p><b>${q.q}</b></p>
  <textarea id="sa" rows="5" placeholder="先填写你的答案"></textarea>
  <button onclick="document.getElementById('ref').classList.remove('hide')">提交并看参考答案</button>
- <div id="ref" class="hide"><h4>参考答案（依据原文）</h4><p>${q.ref}</p></div></div>`;record(ch.t,'简答题',null);save()}
+ <div id="ref" class="hide"><h4>标准答案（依据原文）</h4><p>${q.ref}</p><p class="small">对照自评：</p><button class="alt" onclick="rateShort(this)">掌握了</button> <button class="alt" onclick="rateShort(this)">有点模糊</button> <button class="alt" onclick="rateShort(this)">不会</button> <span class="small" id="rate-msg"></span></div>
+<p><button class="alt" onclick="startShort(chapters()[selChapter])">换一道</button></p></div>`;record(ch.t,'简答题',null);save()}
+function rateShort(b){$('rate-msg').textContent='已自评：'+b.textContent;record(chapters()[selChapter].t,'简答自评·'+b.textContent,b.textContent==='掌握了');save()}
 function startFill(ch){if(!canUse(1))return;const p=rnd(ch.ps);const keys=shuffle([...(ch.keys||[]).filter(k=>p.includes(k))]);
  const blanks=keys.slice(0,Math.max(1,Math.min(4,keys.length)));let html=p;blanks.forEach((k,i)=>{html=html.replace(k,` <input class="blank" data-ans="${k}" onblur="checkBlank(this)" onkeydown="if(event.key==='Enter')checkBlank(this)"> <span></span> `)});
  logQ({type:'fill',chapter:ch.t,q:p,ans:blanks});
  $('practice').innerHTML=`<div class="card"><h3>填空题 · ${ch.t}</h3><p class="small">严格按原文表述填写，单空填完即时判定。</p><p style="line-height:2.2">${html}</p>
- <button class="alt" onclick="startFill(chapters()[selChapter])">重新出题（挖空位置变化）</button></div>`;record(ch.t,'填空题',null);save()}
+ <p class="small" id="fill-score"></p><button class="alt" onclick="startFill(chapters()[selChapter])">换一段 / 重新出题（挖空位置变化）</button> <button class="alt" onclick="revealFill()">看全部答案</button></div>`;record(ch.t,'填空题',null);save();fillScore()}
+function fillScore(){const els=[...document.querySelectorAll('#practice .blank')];const ok=els.filter(e=>e.dataset.done).length;const el=$('fill-score');if(el)el.textContent='已对 '+ok+' / '+els.length+' 空'+(els.length&&ok===els.length?'，全对！':'')}
+function revealFill(){document.querySelectorAll('#practice .blank').forEach(e=>{e.value=e.dataset.ans;e.disabled=true;e.nextElementSibling.innerHTML=' <span class="ok">答</span>'});fillScore()}
 function checkBlank(el){const ok=el.value.trim()===el.dataset.ans;el.nextElementSibling.innerHTML=ok?' <span class="ok">✓正确</span>':` <span class="bad">✗正确答案：${el.dataset.ans}</span>`;
- if(!el.dataset.counted){el.dataset.counted=1;if(!ok)DB.users[me].wrong.unshift({type:'fill',q:'填空：'+el.dataset.ans,chapter:chapters()[selChapter].t});save()}}
+ if(ok)el.dataset.done=1;fillScore();if(!el.dataset.counted){el.dataset.counted=1;if(!ok)DB.users[me].wrong.unshift({type:'fill',q:'填空：'+el.dataset.ans,chapter:chapters()[selChapter].t});save()}}
 function record(ch,type,ok){DB.users[me].records.unshift({ch,type,ok,at:new Date().toLocaleString()})}
 function renderAll(){if(!me)return;const x=DB.users[me];
  $('favlist').innerHTML=x.fav.map(q=>`<p>${q.q||''}</p>`).join('')||'暂无收藏';
