@@ -3,19 +3,19 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7f9;color:#1c2430}
 header{background:#14532d;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 main{max-width:980px;margin:auto;padding:16px}.card{background:#fff;border:1px solid #e2e6ea;border-radius:14px;padding:16px;margin:12px 0}
-button{background:#15803d;color:#fff;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-size:15px}button.alt{background:#eef2f0;color:#14532d}button.warn{background:#b45309}
+button{background:#15803d;color:#fff;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;font-size:15px}button.alt{background:#eef2f0;color:#14532d}button.warn{background:#b45309}button:disabled{opacity:.55;cursor:default}
 input,select,textarea{width:100%;padding:10px;border:1px solid #ccd3da;border-radius:9px;margin:6px 0;font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.tag{display:inline-block;background:#dcfce7;border-radius:20px;padding:2px 10px;font-size:13px;margin:2px}
 .opt{display:block;width:100%;text-align:left;background:#f8fafc;color:#1c2430;border:1px solid #dbe2e8;margin:8px 0}.opt.sel{border-color:#15803d;background:#f0fdf4}.opt.right{border-color:#15803d;background:#dcfce7}.opt.wrong{border-color:#dc2626;background:#fef2f2}
 .small{font-size:13px;color:#5b6774}.ok{color:#15803d}.bad{color:#dc2626}.hide{display:none}nav button{margin:3px}.blank{width:150px;display:inline-block}
 .typegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.typebtn{text-align:left;background:#f8fafc;color:#1c2430;border:2px solid #dbe2e8}.typebtn.sel{border-color:#15803d;background:#f0fdf4}.typebtn h3{margin:0 0 4px;font-size:16px}.typebtn p{margin:0;font-size:13px;color:#5b6774}
-@media(max-width:640px){main{padding:10px}button{padding:10px 12px}}
+@media(max-width:640px){main{padding:10px}button{padding:10px 12px}.blank{width:110px}}
 </style></head><body>
 <header><b>语文课程标准刷题 V1.0</b><span id="who"></span></header><main>
 <section id="auth" class="card"><h2>登录 / 注册</h2>
 <p class="small">首次使用请先注册管理员（本人），之后注册的为普通用户。试用额度可由管理员配置；正式权限由管理员开通（付费入口预留，本期不接支付）。</p>
-<input id="u" placeholder="用户名"><input id="p" type="password" placeholder="密码">
-<button onclick="login()">登录</button> <button class="alt" onclick="register()">注册</button><p id="authmsg" class="bad"></p></section>
+<input id="u" placeholder="用户名" autocomplete="username"><input id="p" type="password" placeholder="密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+<button onclick="login()">登录</button> <button class="alt" onclick="register()">注册</button><p id="authmsg"></p></section>
 
 <section id="app" class="hide">
 <nav class="card">
@@ -34,9 +34,9 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ccd3da;border-ra
 <button class="typebtn" id="tb-short" onclick="pickType('short')"><h3>简答题 · 每次1道</h3><p>只抓核心大考点，写完对照标准答案自评</p></button>
 <button class="typebtn" id="tb-fill" onclick="pickType('fill')"><h3>填空题 · 随机挖空</h3><p>自选章节，随机抽自然段挖核心空，单空即时判对错</p></button>
 </div>
-<label>练习章节<select id="type-cat" onchange="selChapter=+this.value;renderChapters();typeNote()"></select></label>
+<label>练习章节<select id="type-cat" onchange="selChapter=+this.value;renderChapters()"></select></label>
 <p class="small" id="type-note"></p>
-<p><button onclick="start()">开始练习</button> <button class="alt" onclick="resume()">继续未完成选择题组</button></p>
+<p><button id="startbtn" onclick="start()">开始练习</button> <button class="alt" onclick="resume()">继续未完成选择题组</button></p>
 <div id="practice"></div></div>
 
 <div id="fav" class="page card hide"><h2>收藏题目</h2><div id="favlist"></div></div>
@@ -48,7 +48,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #ccd3da;border-ra
 <h3>导入课标原文（唯一来源，导入后章节锁定）</h3>
 <p class="small">选择官方课标 txt/md 文件。系统按原文已有标题行识别章节，不改名、不改段落。导入后所有出题只依据该原文。</p>
 <input type="file" id="curfile" accept=".txt,.md"><button onclick="importCur()">导入并锁定</button>
-<h3>配置</h3><label>试用题量额度<input id="cfgTrial" type="number"></label>
+<h3>配置</h3><label>试用题量额度<input id="cfgTrial" type="number" min="1" max="100000"></label>
 <label>外部AI接口地址（可选，默认空=本地零费用生成）<input id="cfgAi" placeholder="https://..."></label>
 <button onclick="saveCfg()">保存配置</button>
 <h3>用户权限</h3><div id="userlist"></div>
@@ -67,98 +67,188 @@ const SEED=[
 {t:"五、学业质量",ps:["学业质量是学生在完成课程阶段性学习后的学业成就表现，反映核心素养要求，按学段描述。"],keys:["学业质量","学业成就表现","核心素养"],core:"什么是学业质量？"},
 {t:"六、课程实施·教学与评价",ps:["教学建议强调情境性、实践性与整合；评价建议倡导过程性评价与终结性评价相结合，注重评价主体多元与方式多样。"],keys:["过程性评价","终结性评价","评价主体多元","情境性"],core:"评价建议强调什么结合？"},
 {t:"六、课程实施·教材与资源",ps:["教材编写应落实立德树人，体现课程理念；课程资源开发应重视信息化环境与校内外资源整合。"],keys:["立德树人","教材编写","课程资源"],core:"教材编写的首要要求是什么？"}];
-let DB=JSON.parse(localStorage.getItem('kbv1')||'null')||{users:{},cfg:{trial:30,ai:''},cur:null,qlog:[]};
-let me=null,selChapter=0,curSet=null,curType='choice';
-const save=()=>localStorage.setItem('kbv1',JSON.stringify(DB));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function loadDB(){let d=null;try{d=JSON.parse(localStorage.getItem('kbv1')||'null')}catch(e){d=null}
+ if(!d||typeof d!=='object')d={};
+ d.users=(d.users&&typeof d.users==='object')?d.users:{};
+ d.cfg=Object.assign({trial:30,ai:''},d.cfg||{});
+ if(!(d.cfg.trial>=1))d.cfg.trial=30;
+ d.qlog=Array.isArray(d.qlog)?d.qlog:[];
+ if(d.cur&&(!Array.isArray(d.cur.chapters)||!d.cur.chapters.length))d.cur=null;
+ if(d.cur)d.cur.chapters=d.cur.chapters.map(c=>({t:String(c.t||'未命名章节'),ps:Array.isArray(c.ps)?c.ps.map(String):[],keys:Array.isArray(c.keys)?c.keys.map(String):[],core:String(c.core||'')}));
+ for(const u in d.users){const x=d.users[u]||{};x.role=x.role==='admin'?'admin':'user';x.formal=!!x.formal;x.used=+x.used||0;
+  x.fav=Array.isArray(x.fav)?x.fav:[];x.wrong=Array.isArray(x.wrong)?x.wrong:[];
+  x.notes=(x.notes&&typeof x.notes==='object')?x.notes:{};x.records=Array.isArray(x.records)?x.records:[];
+  if(!x.progress||!Array.isArray(x.progress.qs)||x.progress.done)x.progress=null;d.users[u]=x}
+ return d}
+let DB=loadDB();
+let me=null,selChapter=0,curSet=null,curType='choice',busy=false,saveWarned=false;
+function save(){try{const x=me&&DB.users[me];if(x){x.records=x.records.slice(0,500);x.wrong=x.wrong.slice(0,500);x.fav=x.fav.slice(0,200)}
+ DB.qlog=DB.qlog.slice(0,200);localStorage.setItem('kbv1',JSON.stringify(DB))}catch(e){
+  if(!saveWarned){saveWarned=true;alert('本地存储空间不足，部分记录可能未保存。请在管理员后台导出备份后清理浏览器数据。')}}}
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return ''+h};
 const chapters=()=>DB.cur?DB.cur.chapters:SEED;
-const $=id=>document.getElementById(id);
+function clampChapter(){const n=chapters().length;if(!(selChapter>=0)||selChapter>=n)selChapter=0;return chapters()[selChapter]}
 function register(){const u=$('u').value.trim(),p=$('p').value;if(!u||p.length<4)return msg('用户名必填，密码至少4位');if(DB.users[u])return msg('用户已存在');
- const first=Object.keys(DB.users).length===0;DB.users[u]={pw:hash(p),role:first?'admin':'user',formal:first,used:0,fav:[],wrong:[],notes:{},records:[],progress:null};save();msg(first?'管理员注册成功，请登录':'注册成功（试用），请登录')}
-function msg(s){$('authmsg').textContent=s}
-function login(){const u=$('u').value.trim(),x=DB.users[u];if(!x||x.pw!==hash($('p').value))return msg('用户名或密码错误');me=u;sessionStorage.me=u;enter()}
-function logout(){me=null;sessionStorage.removeItem('me');location.reload()}
+ const first=Object.keys(DB.users).length===0;DB.users[u]={pw:hash(p),role:first?'admin':'user',formal:first,used:0,fav:[],wrong:[],notes:{},records:[],progress:null};save();msg(first?'管理员注册成功，请登录':'注册成功（试用），请登录',true)}
+function msg(s,ok){const e=$('authmsg');e.textContent=s;e.className=ok?'ok':'bad'}
+function login(){const u=$('u').value.trim(),x=DB.users[u];if(!x||x.pw!==hash($('p').value))return msg('用户名或密码错误');me=u;try{sessionStorage.me=u}catch(e){}enter()}
+function logout(){me=null;try{sessionStorage.removeItem('me')}catch(e){}location.reload()}
 function enter(){$('auth').classList.add('hide');$('app').classList.remove('hide');const x=DB.users[me];
  $('who').textContent=me+'（'+(x.role==='admin'?'管理员':x.formal?'正式用户':'试用用户')+'）';
  $('adminbtn').style.display=x.role==='admin'?'':'none';
  $('srcnote').textContent=DB.cur?'当前来源：管理员导入的课标原文《'+DB.cur.name+'》，章节已锁定。':'当前为框架演示数据；正式使用请管理员导入官方课标原文，导入后只依据原文出题。';
  quota();renderChapters();renderAll()}
 function quota(){const x=DB.users[me];$('quota').textContent=x.formal?'正式权限：不限题量':'试用额度：已用 '+x.used+' / '+DB.cfg.trial+' 题'}
-function canUse(n){const x=DB.users[me];if(x.formal)return true;if(x.used+n>DB.cfg.trial){alert('试用额度不足，请联系管理员开通正式权限（付费入口预留）');return false}x.used+=n;save();quota();return true}
-function show(id){document.querySelectorAll('.page').forEach(e=>e.classList.add('hide'));$(id).classList.remove('hide');renderAll()}
+function checkUse(n){const x=DB.users[me];if(x.formal)return true;
+ if(x.used+n>DB.cfg.trial){alert('试用额度不足（已用 '+x.used+'/'+DB.cfg.trial+'），请联系管理员开通正式权限（付费入口预留）');return false}return true}
+function chargeUse(n){const x=DB.users[me];if(!x.formal){x.used+=n;save();quota()}}
+function show(id){if(id==='admin'&&DB.users[me].role!=='admin')return alert('仅管理员可进入后台');
+ document.querySelectorAll('.page').forEach(e=>e.classList.add('hide'));$(id).classList.remove('hide');renderAll()}
 function pickType(t){curType=t;['choice','short','fill'].forEach(x=>$('tb-'+x).classList.toggle('sel',x===t));typeNote()}
-function typeNote(){const ch=chapters()[selChapter];if(!ch)return;const n=curType==='choice'?'10题一组，覆盖'+Math.min(10,(ch.keys||[]).length||10)+'个核心知识点':curType==='short'?'每次1道核心大考点':'随机抽1个自然段（共'+ch.ps.length+'段）挖核心空';$('type-note').textContent=ch.t+' · '+n}
-function renderChapters(){const tc=$('type-cat');if(tc){tc.innerHTML=chapters().map((c,i)=>`<option value="${i}">${c.t}</option>`).join('');tc.value=selChapter}typeNote();const q=($('search').value||'').trim();$('chapters').innerHTML=chapters().map((c,i)=>
- (!q||c.t.includes(q))?`<div class="card" style="margin:0"><b>${c.t}</b><p class="small">${c.ps.length}个自然段</p>
- <button class="${selChapter===i?'':'alt'}" onclick="selChapter=${i};renderChapters()">${selChapter===i?'已选':'选择本章'}</button>
- <button class="alt" onclick="addNote(${i})">笔记</button></div>`:'').join('')||'无匹配章节'}
-function addNote(i){const t=prompt('为「'+chapters()[i].t+'」添加个人笔记（不改原文）');if(t){(DB.users[me].notes[chapters()[i].t]??=[]).push(t);save();alert('已保存')}}
+function deriveKeys(ch){let ks=[...new Set((ch.keys||[]).map(k=>String(k).trim()).filter(k=>k.length>=2))];
+ if(!ks.length){const freq={};((ch.ps||[]).join('').match(/[\u4e00-\u9fa5]{4,6}/g)||[]).forEach(w=>freq[w]=(freq[w]||0)+1);
+  ks=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
+ if(!ks.length)ks=[ch.t.replace(/^[一二三四五六七八九十]+、/,'')||ch.t];return ks}
+function typeNote(){const ch=clampChapter();if(!ch)return;const n=curType==='choice'?'10题一组，覆盖'+Math.min(10,deriveKeys(ch).length)+'个核心知识点':curType==='short'?'每次1道核心大考点':'随机抽1个自然段（共'+ch.ps.length+'段）挖核心空';$('type-note').textContent=ch.t+' · '+n}
+function renderChapters(){clampChapter();const tc=$('type-cat');
+ if(tc){tc.innerHTML=chapters().map((c,i)=>`<option value="${i}">${esc(c.t)}</option>`).join('');tc.value=selChapter}
+ typeNote();const q=($('search').value||'').trim();
+ $('chapters').innerHTML=chapters().map((c,i)=>
+  (!q||c.t.includes(q)||deriveKeys(c).some(k=>k.includes(q)))?`<div class="card" style="margin:0"><b>${esc(c.t)}</b><p class="small">${c.ps.length}个自然段</p>
+  <button class="${selChapter===i?'':'alt'}" onclick="selChapter=${i};renderChapters()">${selChapter===i?'已选':'选择本章'}</button>
+  <button class="alt" onclick="addNote(${i})">笔记</button></div>`:'').join('')||'无匹配章节'}
+function addNote(i){const t=prompt('为「'+chapters()[i].t+'」添加个人笔记（不改原文）');if(t&&t.trim()){(DB.users[me].notes[chapters()[i].t]??=[]).push(t.trim());save();alert('已保存');renderAll()}}
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const shuffle=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-function genChoice(ch){ // 本地实时生成：依据本章核心术语/原文段落，干扰项取其他章节术语
- const all=chapters().flatMap(c=>c.keys||[]);const qs=[];const keys=shuffle([...(ch.keys||[])]);
- for(let i=0;i<10;i++){const k=keys[i%keys.length];const dis=shuffle(all.filter(x=>x!==k&&!(ch.keys||[]).includes(x))).slice(0,3);
-  const opts=shuffle([k,...dis]);qs.push({type:'choice',chapter:ch.t,q:`下列哪一项属于「${ch.t}」的核心表述？`,opts,ans:opts.indexOf(k),key:k,
-  why:opts.map(o=>o===k?`✓「${o}」是本章核心表述，见本章原文。`:`✗「${o}」不属于本章核心表述。`)})}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function genChoice(ch){
+ const keys=deriveKeys(ch);
+ const pool=[...new Set(chapters().flatMap(c=>deriveKeys(c)))].filter(x=>!keys.includes(x));
+ const stems=[`下列哪一项属于「${ch.t}」的核心表述？`,`「${ch.t}」中明确提到的表述是哪一项？`,`按课标原文，下列哪一项与「${ch.t}」直接相关？`,`下列哪一项是「${ch.t}」的关键词？`];
+ const order=shuffle(keys);const qs=[];
+ for(let i=0;i<10;i++){const k=order[i%order.length];
+  let dis=shuffle(pool.filter(x=>x!==k)).slice(0,3);
+  if(dis.length<3)dis=dis.concat(shuffle(keys.filter(x=>x!==k&&!dis.includes(x))).slice(0,3-dis.length));
+  const opts=shuffle([k,...dis]);
+  qs.push({type:'choice',chapter:ch.t,q:stems[i%stems.length],opts,ans:opts.indexOf(k),key:k,
+   why:opts.map(o=>o===k?`✓「${o}」是本章核心表述，见本章原文。`:`✗「${o}」不属于本章核心表述。`)})}
  return qs}
-function start(){const ch=chapters()[selChapter];const t=curType;
- $('practice').innerHTML='<p>AI实时出题中…（本地生成，零费用）</p>';
- setTimeout(()=>{if(t==='choice')startChoice(ch);else if(t==='short')startShort(ch);else startFill(ch)},300)}
+function start(){if(busy)return;const ch=clampChapter();if(!ch)return alert('暂无章节，请管理员先导入课标原文');
+ const need=curType==='choice'?10:1;if(!checkUse(need))return;
+ busy=true;$('startbtn').disabled=true;$('practice').innerHTML='<p>AI实时出题中…（本地生成，零费用）</p>';
+ const t=curType;
+ setTimeout(()=>{busy=false;$('startbtn').disabled=false;
+  try{if(t==='choice')startChoice(ch);else if(t==='short')startShort(ch);else startFill(ch)}
+  catch(e){$('practice').innerHTML='<p class="bad">出题失败，请换一章重试。</p>'}},300)}
 function logQ(q){DB.qlog.unshift({...q,by:me,at:new Date().toLocaleString()});DB.qlog=DB.qlog.slice(0,200);save()}
-function startChoice(ch,qs){if(!qs&&!canUse(10))return;curSet={ch:ch.t,qs:qs||genChoice(ch),picked:{},done:false};
+function startChoice(ch,qs){curSet={ch:ch.t,qs:qs||genChoice(ch),picked:{},done:false};
+ if(!qs)chargeUse(10);
  curSet.qs.forEach(logQ);DB.users[me].progress=curSet;save();renderChoice()}
-function renderChoice(){$('practice').innerHTML='<h3>选择题组 · '+curSet.ch+'（10题）</h3>'+curSet.qs.map((q,i)=>
- `<div class="card"><b>${i+1}. ${q.q}</b> <button class="alt" onclick="favQ(${i})">收藏</button>`+
- q.opts.map((o,j)=>`<button class="opt ${curSet.picked[i]===j?'sel':''} ${curSet.done?(j===q.ans?'right':curSet.picked[i]===j?'wrong':''):''}" onclick="pick(${i},${j})">${'ABCD'[j]}. ${o}</button>`).join('')+
- (curSet.done?`<p class="${curSet.picked[i]===q.ans?'ok':'bad'}">${curSet.picked[i]===q.ans?'正确':'错误'}，正确答案 ${'ABCD'[q.ans]}</p>`+q.why.map(w=>`<p class="small">${w}</p>`).join(''):'')+'</div>').join('')+
+function renderChoice(){$('practice').innerHTML='<h3>选择题组 · '+esc(curSet.ch)+'（'+curSet.qs.length+'题）</h3>'+curSet.qs.map((q,i)=>
+ `<div class="card"><b>${i+1}. ${esc(q.q)}</b> <button class="alt" onclick="favQ(${i})">收藏</button>`+
+ q.opts.map((o,j)=>`<button class="opt ${curSet.picked[i]===j?'sel':''} ${curSet.done?(j===q.ans?'right':curSet.picked[i]===j?'wrong':''):''}" onclick="pick(${i},${j})">${'ABCD'[j]}. ${esc(o)}</button>`).join('')+
+ (curSet.done?`<p class="${curSet.picked[i]===q.ans?'ok':'bad'}">${curSet.picked[i]===q.ans?'正确':'错误'}，正确答案 ${'ABCD'[q.ans]}</p>`+(q.why||[]).map(w=>`<p class="small">${esc(w)}</p>`).join(''):'')+'</div>').join('')+
  (curSet.done?'':'<button onclick="submitChoice()">提交判分</button>')}
-function pick(i,j){if(curSet.done)return;curSet.picked[i]=j;DB.users[me].progress=curSet;save();renderChoice()}
-function submitChoice(){let right=0;curSet.qs.forEach((q,i)=>{const ok=curSet.picked[i]===q.ans;if(ok)right++;else DB.users[me].wrong.unshift(q);
- record(curSet.ch,'选择题',ok)});curSet.done=true;DB.users[me].progress=null;save();renderChoice();
- $('practice').insertAdjacentHTML('afterbegin',`<p class="card"><b>本组 ${right}/10</b>，错题已入错题本。</p>`)}
-function resume(){const p=DB.users[me].progress;if(!p)return alert('无未完成进度');curSet=p;renderChoice()}
-function favQ(i){DB.users[me].fav.unshift(curSet.qs[i]);save();alert('已收藏')}
-function startShort(ch){if(!canUse(1))return;const q={type:'short',chapter:ch.t,q:ch.core||('简述「'+ch.t+'」的核心内容。'),ref:ch.ps.join('')};logQ(q);
- $('practice').innerHTML=`<div class="card"><h3>简答题 · ${ch.t}</h3><p><b>${q.q}</b></p>
- <textarea id="sa" rows="5" placeholder="先填写你的答案"></textarea>
- <button onclick="document.getElementById('ref').classList.remove('hide')">提交并看参考答案</button>
- <div id="ref" class="hide"><h4>标准答案（依据原文）</h4><p>${q.ref}</p><p class="small">对照自评：</p><button class="alt" onclick="rateShort(this)">掌握了</button> <button class="alt" onclick="rateShort(this)">有点模糊</button> <button class="alt" onclick="rateShort(this)">不会</button> <span class="small" id="rate-msg"></span></div>
-<p><button class="alt" onclick="startShort(chapters()[selChapter])">换一道</button></p></div>`;record(ch.t,'简答题',null);save()}
-function rateShort(b){$('rate-msg').textContent='已自评：'+b.textContent;record(chapters()[selChapter].t,'简答自评·'+b.textContent,b.textContent==='掌握了');save()}
-function startFill(ch){if(!canUse(1))return;const p=rnd(ch.ps);const keys=shuffle([...(ch.keys||[]).filter(k=>p.includes(k))]);
- const blanks=keys.slice(0,Math.max(1,Math.min(4,keys.length)));let html=p;blanks.forEach((k,i)=>{html=html.replace(k,` <input class="blank" data-ans="${k}" onblur="checkBlank(this)" onkeydown="if(event.key==='Enter')checkBlank(this)"> <span></span> `)});
- logQ({type:'fill',chapter:ch.t,q:p,ans:blanks});
- $('practice').innerHTML=`<div class="card"><h3>填空题 · ${ch.t}</h3><p class="small">严格按原文表述填写，单空填完即时判定。</p><p style="line-height:2.2">${html}</p>
- <p class="small" id="fill-score"></p><button class="alt" onclick="startFill(chapters()[selChapter])">换一段 / 重新出题（挖空位置变化）</button> <button class="alt" onclick="revealFill()">看全部答案</button></div>`;record(ch.t,'填空题',null);save();fillScore()}
-function fillScore(){const els=[...document.querySelectorAll('#practice .blank')];const ok=els.filter(e=>e.dataset.done).length;const el=$('fill-score');if(el)el.textContent='已对 '+ok+' / '+els.length+' 空'+(els.length&&ok===els.length?'，全对！':'')}
-function revealFill(){document.querySelectorAll('#practice .blank').forEach(e=>{e.value=e.dataset.ans;e.disabled=true;e.nextElementSibling.innerHTML=' <span class="ok">答</span>'});fillScore()}
-function checkBlank(el){const ok=el.value.trim()===el.dataset.ans;el.nextElementSibling.innerHTML=ok?' <span class="ok">✓正确</span>':` <span class="bad">✗正确答案：${el.dataset.ans}</span>`;
- if(ok)el.dataset.done=1;fillScore();if(!el.dataset.counted){el.dataset.counted=1;if(!ok)DB.users[me].wrong.unshift({type:'fill',q:'填空：'+el.dataset.ans,chapter:chapters()[selChapter].t});save()}}
+function pick(i,j){if(!curSet||curSet.done)return;curSet.picked[i]=j;DB.users[me].progress=curSet;save();renderChoice()}
+function submitChoice(){if(!curSet||curSet.done)return;
+ const un=curSet.qs.filter((q,i)=>curSet.picked[i]===undefined).length;
+ if(un&&!confirm('还有 '+un+' 题未作答，确定提交吗？未答按错计。'))return;
+ let right=0;curSet.qs.forEach((q,i)=>{const ok=curSet.picked[i]===q.ans;if(ok)right++;else DB.users[me].wrong.unshift(q);
+  record(curSet.ch,'选择题',ok)});curSet.done=true;DB.users[me].progress=null;save();renderChoice();
+ $('practice').insertAdjacentHTML('afterbegin',`<p class="card"><b>本组 ${right}/${curSet.qs.length}</b>，错题已入错题本。</p>`)}
+function resume(){const p=DB.users[me].progress;if(!p||!Array.isArray(p.qs)||!p.qs.length)return alert('无未完成进度');
+ curSet=p;curSet.picked=curSet.picked||{};show('home');renderChoice()}
+function favQ(i){const q=curSet.qs[i];const x=DB.users[me];
+ if(x.fav.some(f=>f.q===q.q&&f.key===q.key))return alert('已收藏过');
+ x.fav.unshift(q);save();alert('已收藏')}
+function startShort(ch){const ref=(ch.ps||[]).join('')||'本章暂无原文段落，请管理员导入课标原文。';
+ const q={type:'short',chapter:ch.t,q:ch.core||('简述「'+ch.t+'」的核心内容。'),ref};logQ(q);chargeUse(1);
+ $('practice').innerHTML=`<div class="card"><h3>简答题 · ${esc(ch.t)}</h3><p><b>${esc(q.q)}</b></p>
+ <textarea id="sa" rows="5" placeholder="先填写你的答案，写完才能看标准答案"></textarea>
+ <button id="sa-btn" onclick="showRef()">提交并看参考答案</button><p class="bad" id="sa-msg"></p>
+ <div id="ref" class="hide"><h4>标准答案（依据原文）</h4><p>${esc(q.ref)}</p><p class="small">对照自评：</p><button class="alt ratebtn" onclick="rateShort(this)">掌握了</button> <button class="alt ratebtn" onclick="rateShort(this)">有点模糊</button> <button class="alt ratebtn" onclick="rateShort(this)">不会</button> <span class="small" id="rate-msg"></span></div>
+ <p><button class="alt" onclick="again('short')">换一道</button></p></div>`;
+ record(ch.t,'简答题',null);save()}
+function showRef(){if(!$('sa').value.trim()){$('sa-msg').textContent='先填写你的答案，再看标准答案。';$('sa').focus();return}
+ $('sa-msg').textContent='';$('sa').disabled=true;$('sa-btn').disabled=true;$('ref').classList.remove('hide')}
+function rateShort(b){if(b.disabled)return;document.querySelectorAll('.ratebtn').forEach(x=>x.disabled=true);
+ $('rate-msg').textContent='已自评：'+b.textContent;record(clampChapter().t,'简答自评·'+b.textContent,b.textContent==='掌握了');save()}
+function again(t){curType=t;start()}
+function startFill(ch){const keys=deriveKeys(ch);
+ const usable=(ch.ps||[]).filter(p=>keys.some(k=>p.includes(k)));
+ let p,blanks=[];
+ if(usable.length){p=rnd(usable)}
+ else{p=(ch.ps||[]).find(x=>x.length>=8)||ch.t}
+ // 选不重叠的核心空：长词优先，最多4空
+ const cand=[];for(const k of [...keys].sort((a,b)=>b.length-a.length)){
+  let from=0;while(true){const idx=p.indexOf(k,from);if(idx<0)break;
+   if(!cand.some(c=>idx<c.end&&idx+k.length>c.start))cand.push({start:idx,end:idx+k.length,ans:k});
+   from=idx+k.length}}
+ blanks=shuffle(cand).slice(0,Math.min(4,cand.length)).sort((a,b)=>a.start-b.start);
+ if(!blanks.length){ // 原文无核心词时挖一个四字词组，保证必有空
+  const m=p.match(/[\u4e00-\u9fa5]{4}/);if(m){const idx=p.indexOf(m[0]);blanks=[{start:idx,end:idx+4,ans:m[0]}]}}
+ if(!blanks.length){$('practice').innerHTML='<p class="bad">本章原文太短，无法挖空，请换一章或导入完整课标。</p>';return}
+ let html='',pos=0;for(const b of blanks){html+=esc(p.slice(pos,b.start))+
+  ` <input class="blank" data-ans="${esc(b.ans)}" onblur="checkBlank(this)" onkeydown="if(event.key==='Enter')checkBlank(this)"> <span></span> `;pos=b.end}
+ html+=esc(p.slice(pos));
+ logQ({type:'fill',chapter:ch.t,q:p,ans:blanks.map(b=>b.ans)});chargeUse(1);
+ $('practice').innerHTML=`<div class="card"><h3>填空题 · ${esc(ch.t)}</h3><p class="small">严格按原文表述填写，单空填完即时判定，答对锁定。</p><p style="line-height:2.2">${html}</p>
+ <p class="small" id="fill-score"></p><button class="alt" onclick="again('fill')">换一段 / 重新出题（挖空位置变化）</button> <button class="alt" onclick="revealFill()">看全部答案</button></div>`;
+ record(ch.t,'填空题',null);save();fillScore()}
+function fillScore(){const els=[...document.querySelectorAll('#practice .blank')];
+ const ok=els.filter(e=>e.dataset.done).length;const el=$('fill-score');if(!el)return;
+ el.textContent='已对 '+ok+' / '+els.length+' 空'+(els.length&&ok===els.length?'，全对！':'')}
+function revealFill(){document.querySelectorAll('#practice .blank').forEach(e=>{
+  if(!e.dataset.done){e.value=e.dataset.ans;e.disabled=true;e.nextElementSibling.innerHTML=' <span class="ok">答案</span>'}});fillScore()}
+function checkBlank(el){if(el.disabled)return;const v=el.value.trim();if(!v)return;
+ const ok=v===el.dataset.ans;
+ el.nextElementSibling.innerHTML=ok?' <span class="ok">✓正确</span>':` <span class="bad">✗正确答案：${esc(el.dataset.ans)}</span>`;
+ if(ok){el.dataset.done=1;el.disabled=true}else delete el.dataset.done;
+ if(!el.dataset.counted){el.dataset.counted=1;record(clampChapter().t,'填空单空',ok);
+  if(!ok)DB.users[me].wrong.unshift({type:'fill',q:'填空：'+el.dataset.ans,chapter:clampChapter().t});save()}
+ fillScore()}
 function record(ch,type,ok){DB.users[me].records.unshift({ch,type,ok,at:new Date().toLocaleString()})}
+function retryWrong(i){const q=DB.users[me].wrong[i];if(!q)return;
+ if(q.opts&&q.opts.length){curSet={ch:q.chapter||'错题重练',qs:[q],picked:{},done:false};show('home');renderChoice()}
+ else alert(q.q||'该错题无重练内容')}
+function delNote(ci,i){const x=DB.users[me];const ch=Object.keys(x.notes)[ci];if(ch&&x.notes[ch]){x.notes[ch].splice(i,1);if(!x.notes[ch].length)delete x.notes[ch];save();renderAll()}}
 function renderAll(){if(!me)return;const x=DB.users[me];
- $('favlist').innerHTML=x.fav.map(q=>`<p>${q.q||''}</p>`).join('')||'暂无收藏';
- $('wronglist').innerHTML=x.wrong.map(q=>`<p>[${q.chapter||''}] ${q.q||''}</p>`).join('')||'暂无错题';
- $('notelist').innerHTML=Object.entries(x.notes).map(([k,v])=>`<p><b>${k}</b>：${v.join('；')}</p>`).join('')||'暂无笔记';
+ $('favlist').innerHTML=x.fav.map(q=>`<p>${esc(q.q||'')}${q.key?'（'+esc(q.key)+'）':''}</p>`).join('')||'暂无收藏';
+ $('wronglist').innerHTML=x.wrong.map((q,i)=>`<p>[${esc(q.chapter||'')}] ${esc(q.q||'')} ${q.opts?`<button class="alt" onclick="retryWrong(${i})">重练</button>`:''}</p>`).join('')||'暂无错题';
+ $('notelist').innerHTML=Object.entries(x.notes).flatMap(([k,v],ci)=>(Array.isArray(v)?v:[v]).map((n,i)=>
+  `<p><b>${esc(k)}</b>：${esc(n)} <button class="alt" onclick="delNote(${ci},${i})">删除</button></p>`)).join('')||'暂无笔记';
  const done=x.records.filter(r=>r.ok!==null),right=done.filter(r=>r.ok).length;
  const byCh={};done.forEach(r=>{(byCh[r.ch]??=[0,0]);byCh[r.ch][1]++;if(r.ok)byCh[r.ch][0]++});
  $('statbox').innerHTML=`<p>总体正确率：${done.length?Math.round(right/done.length*100):0}%（${right}/${done.length}）</p>`+
-  Object.entries(byCh).map(([k,v])=>`<p>${k}：${Math.round(v[0]/v[1]*100)}%（${v[0]}/${v[1]}）</p>`).join('')+
-  '<h4>答题记录</h4>'+x.records.slice(0,30).map(r=>`<p class="small">${r.at} ${r.ch} ${r.type} ${r.ok===null?'':r.ok?'✓':'✗'}</p>`).join('');
+  Object.entries(byCh).map(([k,v])=>`<p>${esc(k)}：${Math.round(v[0]/v[1]*100)}%（${v[0]}/${v[1]}）</p>`).join('')+
+  '<h4>答题记录</h4>'+x.records.slice(0,30).map(r=>`<p class="small">${esc(r.at)} ${esc(r.ch)} ${esc(r.type)} ${r.ok===null?'':r.ok?'✓':'✗'}</p>`).join('');
  if(x.role==='admin'){$('cfgTrial').value=DB.cfg.trial;$('cfgAi').value=DB.cfg.ai;
-  $('userlist').innerHTML=Object.entries(DB.users).map(([u,v])=>`<p>${u} ${v.role} ${v.formal?'正式':'试用已用'+v.used} <button class="alt" onclick="grant('${u}')">开通正式</button></p>`).join('');
-  $('qlist').innerHTML=DB.qlog.slice(0,30).map((q,i)=>`<p class="small">${q.at} ${q.chapter||''} ${q.q||''} <button class="alt" onclick="DB.qlog.splice(${i},1);save();renderAll()">删除</button></p>`).join('')||'暂无'}}
-function grant(u){DB.users[u].formal=true;save();renderAll();alert('已开通正式权限')}
-function saveCfg(){DB.cfg.trial=+$('cfgTrial').value||30;DB.cfg.ai=$('cfgAi').value.trim();save();quota();alert('已保存')}
+  $('userlist').innerHTML=Object.entries(DB.users).map(([u,v],i)=>`<p>${esc(u)} ${esc(v.role)} ${v.formal?'正式':'试用已用'+v.used} <button class="alt" onclick="grantIdx(${i})">开通正式</button></p>`).join('');
+  $('qlist').innerHTML=DB.qlog.slice(0,30).map((q,i)=>`<p class="small">${esc(q.at)} ${esc(q.chapter||'')} ${esc(q.q||'')} <button class="alt" onclick="DB.qlog.splice(${i},1);save();renderAll()">删除</button></p>`).join('')||'暂无'}}
+function grantIdx(i){const u=Object.keys(DB.users)[i];if(!u)return;DB.users[u].formal=true;save();renderAll();quota();alert('已开通正式权限')}
+function saveCfg(){const t=parseInt($('cfgTrial').value,10);
+ if(!(t>=1&&t<=100000))return alert('试用题量须为 1–100000 的整数');
+ DB.cfg.trial=t;DB.cfg.ai=$('cfgAi').value.trim();save();quota();alert('已保存')}
+const KNOWN_KEYS=["核心素养","文化自信","语言运用","思维能力","审美创造","学习任务群","语言文字积累与梳理","实用性阅读与交流","文学阅读与创意表达","思辨性阅读与表达","整本书阅读","跨学科学习","学业质量","过程性评价","终结性评价","立德树人","中华优秀传统文化","革命文化","社会主义先进文化","识字与写字","阅读与鉴赏","表达与交流","梳理与探究","工具性","人文性","综合性","实践性","情境性","整体性"];
 async function importCur(){const f=$('curfile').files[0];if(!f)return alert('先选择文件');const text=await f.text();
- const lines=text.split(/\r?\n/);let chs=[],cur=null;
- for(const line of lines){const s=line.trim();if(!s)continue;
-  if(/^#{1,3}\s/.test(s)||/^[一二三四五六七八九十]+、/.test(s)){cur={t:s.replace(/^#+\s/,''),ps:[],keys:[],core:''};chs.push(cur)}
-  else{if(!cur){cur={t:'前言',ps:[],keys:[],core:''};chs.push(cur)}cur.ps.push(s)}}
- chs=chs.filter(c=>c.ps.length);chs.forEach(c=>{ // 核心词：原文高频四字以上词组粗提取，供挖空/选择
-  const freq={};(c.ps.join('').match(/[\u4e00-\u9fa5]{4,8}/g)||[]).forEach(w=>freq[w]=(freq[w]||0)+1);
-  c.keys=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);c.core='简述「'+c.t+'」的核心内容。'});
+ const isHead=s=>/^#{1,3}\s+\S/.test(s)||/^[一二三四五六七八九十]+、[^\s，。；：]{2,20}$/.test(s);
+ let chs=[],cur=null;
+ const pushPara=s=>{if(!cur){cur={t:'前言',ps:[],keys:[],core:''};chs.push(cur)}cur.ps.push(s)};
+ for(const raw of text.split(/\r?\n/)){const s=raw.trim().replace(/\*\*/g,'');if(!s)continue;
+  if(isHead(s)){cur={t:s.replace(/^#+\s/,''),ps:[],keys:[],core:''};chs.push(cur)}else pushPara(s)}
+ chs=chs.filter(c=>c.ps.length||chs.length===1);
+ chs.forEach(c=>{const body=c.ps.join('');
+  const known=KNOWN_KEYS.filter(k=>body.includes(k));
+  const freq={};(body.match(/[\u4e00-\u9fa5]{4,6}/g)||[]).forEach(w=>freq[w]=(freq[w]||0)+1);
+  let cand=Object.entries(freq).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  cand=cand.filter(w=>!cand.some(o=>o!==w&&o.includes(w))); // 去掉被长词包含的碎片
+  c.keys=[...new Set([...known,...cand])].slice(0,10);
+  c.core='简述「'+c.t+'」的核心内容。'});
  if(!chs.length)return alert('未识别到章节，请确认文件含标题行');
  DB.cur={name:f.name,chapters:chs};save();selChapter=0;enter();alert('导入成功：'+chs.length+'章，原文已锁定')}
-function exportData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));a.download='kb-backup.json';a.click()}
-if(sessionStorage.me&&DB.users[sessionStorage.me]){me=sessionStorage.me;enter()}
+function exportData(){const copy=JSON.parse(JSON.stringify(DB));
+ for(const u in copy.users)delete copy.users[u].pw;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(copy,null,2)],{type:'application/json'}));a.download='kb-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+try{if(sessionStorage.me&&DB.users[sessionStorage.me]){me=sessionStorage.me;enter()}}catch(e){}
 </script></body></html>
